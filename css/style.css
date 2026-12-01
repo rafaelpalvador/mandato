@@ -764,3 +764,7 @@ details.impacto summary::before { display: none; }
 
 .camp-n { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .camp-n .chip-s.bad b { color: var(--bad); }
+
+details.mais-acoes { border-top: 1px solid var(--line); padding-top: 10px; }
+details.mais-acoes summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
+details.mais-acoes .acoes { margin-top: 10px; }

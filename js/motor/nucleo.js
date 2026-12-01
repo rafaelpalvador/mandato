@@ -289,7 +289,7 @@ PG.nucleo = (function () {
       var tipos = ['nota', 'doador', 'aliado', 'base'], tipo = U.pick(tipos);
       var a = { rival: id, tipo: tipo, t: G.t + 1 };
       p.ameacas.push(a);
-      if (avisado(G) && !pendente(G, 'ameaca') && (tipo === 'nota' || tipo === 'aliado') && (p.avisoEm == null || G.t - p.avisoEm >= 3)) {
+      if (avisado(G) && !pendente(G, 'ameaca') && (tipo === 'nota' || tipo === 'aliado') && (p.avisoEm == null || G.t - p.avisoEm >= 6)) {
         p.avisoEm = G.t;
         var DESC = { nota: 'plantar uma nota contra você na imprensa', doador: 'tirar um doador seu', aliado: 'puxar um aliado seu', base: 'disputar a sua base' };
         decisao(G, { tipo: 'ameaca', ref: id, titulo: 'Aviso: ' + n.nome + ' prepara uma jogada', texto: 'Uma fonte avisa que ' + n.nome + ' (' + PG.bast.sigla(c, n.partido) + ') vai ' + DESC[tipo] + ' no mês que vem.', opcoes: [

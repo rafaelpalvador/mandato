@@ -9,11 +9,12 @@ PG.acoes = (function () {
 
   var A = [
     // ===== Gerais =====
-    { id: 'discurso', grupo: 'Imagem pública', nome: 'Fazer discurso', pa: 1, desc: 'Fala em evento público ou na tribuna. Aumenta notoriedade; o efeito na popularidade depende da sua imagem.',
+    { id: 'discurso', grupo: 'Imagem pública', nome: 'Discurso ou vídeo nas redes', pa: 1, desc: 'Tribuna, evento ou vídeo curto. Notoriedade sobe (e, com ela, um pouco de rejeição); o efeito na popularidade depende da sua imagem.',
       quem: function () { return true; },
       exec: function (G, p) { return K().aplicaEf(G, p, { fama: 2, pop: p.rep > 50 ? sorte(0, 3) : sorte(-2, 2) }); } },
     { id: 'redes', grupo: 'Imagem pública', nome: 'Campanha nas redes sociais', pa: 1, custo: 15, desc: 'Vídeos curtos e impulsionamento. Notoriedade sobe rápido, especialmente entre jovens.',
-      quem: function () { return true; },
+      quem: function () { return false; }, // v1.3: fundida em outra ação
+      quemAntigo: function () { return true; },
       exec: function (G, p) { return K().aplicaEf(G, p, { fama: 4, grupos: { jovens: 3 }, pop: sorte(-1, 2) }); } },
     { id: 'entrevista', grupo: 'Imagem pública', nome: 'Dar entrevista', pa: 1, desc: 'Entrevista a um grande veículo. Bom para notoriedade; arriscado se sua reputação estiver baixa.',
       quem: function (G, p) { return p.fama >= 8; },
@@ -83,7 +84,8 @@ PG.acoes = (function () {
       quem: function (G, p) { return !p.aposentado && K().tier(G, p) === 0 && K().nivelMax(p) >= 3; },
       exec: function (G, p) { var v = U.rint(40, 60) * Math.max(1, K().nivelMax(p) - 2); p.fundos += v; if (U.chance(0.15)) { K().aplicaEf(G, p, { rep: -3 }, true); PG.mundo.noticia(G, p.pais, 'Cachê de ' + p.nome + ' por palestra a uma empresa com contratos públicos gera críticas.', 'jogador', { valencia: -0.6 }); return 'Você recebe ' + v + ' mil. E uma manchete desconfortável.'; } K().aplicaEf(G, p, { prest: 1 }, true); return 'Auditório cheio e ' + v + ' mil na conta.'; } },
     { id: 'disputar_partido', grupo: 'Partido', nome: 'Disputar o comando do partido', pa: 2, desc: 'Convenção partidária: quem comanda o partido distribui o fundo partidário, o tempo de TV e as candidaturas. 15 de capital.',
-      quem: function (G, p) { return !p.lider && !p.aposentado && K().nivelMax(p) >= 2; },
+      quem: function () { return false; }, // v1.3: fundida em outra ação
+      quemAntigo: function (G, p) { return !p.lider && !p.aposentado && K().nivelMax(p) >= 2; },
       exec: function (G, p) { var r = PG.partido.disputar(G); return r.erro ? r : r.msg; } },
     { id: 'fundar_partido', grupo: 'Partido', nome: 'Fundar um partido', pa: 3, arg: 'ideo_partido', desc: 'Escolha a ideologia, colete assinaturas em várias regiões e registre o partido. Quem tem boa relação com você pode vir junto. Depois, a cláusula de barreira decide se ele sobrevive. 25 de capital e 250 mil.',
       quem: function (G, p) { return !p.aposentado && !(p.novoPartido && !p.novoPartido.feito); },
@@ -113,7 +115,8 @@ PG.acoes = (function () {
       quem: function (G, p) { return p.dossies && Object.keys(p.dossies).length > 0; },
       exec: function (G, p, arg) { var r = PG.crise.vazar(G, arg.npc, arg.veiculo); return r.erro ? r : r.msg; } },
     { id: 'balao', grupo: 'Bastidores', nome: 'Soltar um balão de ensaio', pa: 1, arg: 'politica_balao', desc: 'Uma nota anônima testa uma medida antes de você assumir a ideia: mostra a reação do público, dos grupos e do mercado.',
-      quem: function (G, p) { return !p.aposentado; },
+      quem: function () { return false; }, // v1.3: fundida em outra ação
+      quemAntigo: function (G, p) { return !p.aposentado; },
       exec: function (G, p, id) { var r = PG.crise.balao(G, id); return r.erro ? r : r.msg; } },
     { id: 'regulamentar', grupo: 'Ministério', nome: 'Regulamentar leis aprovadas', pa: 1, desc: 'Sem regulamentação, a lei funciona pela metade. Decretos da sua pasta destravam a execução.',
       quem: function (G, p) { var c = pais(G); return (K().ehChefeGoverno(p, c) || T(p, ['ministro'])) && Object.keys(c.leis).some(function (k) { return c.leis[k].reg && (!p.funcao || !p.funcao.area || c.leis[k].reg.area === p.funcao.area || K().ehChefeGoverno(p, c)); }); },
@@ -210,7 +213,8 @@ PG.acoes = (function () {
         return 'Votação adiada para ' + U.dataLonga(b.proxVotacao) + '.';
       } },
     { id: 'cpi', grupo: 'Mandato legislativo', nome: 'Propor comissão de inquérito', pa: 2, desc: 'Investiga o governo. No Brasil precisa de assinatura de 1/3 da casa (art. 58, §3º).',
-      quem: function (G, p) { return T(p, ['leg_nac', 'leg_sup']) && pais(G).gov.coal.indexOf(p.partido) < 0; },
+      quem: function () { return false; }, // v1.3: fundida em outra ação
+      quemAntigo: function (G, p) { return T(p, ['leg_nac', 'leg_sup']) && pais(G).gov.coal.indexOf(p.partido) < 0; },
       exec: function (G, p) {
         var c = pais(G), opos = U.sum(c.partidos.filter(function (x) { return c.gov.coal.indexOf(x.id) < 0; }), function (x) { return x.cad; });
         if (opos < c.def.camara.total / 3 && U.chance(0.6)) return 'Faltaram assinaturas: a oposição tem só ' + opos + ' de ' + c.def.camara.total + ' cadeiras.';
@@ -222,7 +226,8 @@ PG.acoes = (function () {
       quem: function (G, p) { return T(p, ['leg_nac', 'leg_sup']) && ['br', 'us', 'ar', 'mx'].indexOf(p.pais) >= 0; },
       exec: function (G, p) { if (p.acoesMes && p.acoesMes.emendas) return { erro: 'Suas emendas deste ano já foram indicadas neste mês.' }; p.acoesMes = p.acoesMes || {}; p.acoesMes.emendas = 1; return K().aplicaEf(G, p, { pop: 3, grupos: { pobres: 3, apos: 2 } }); } },
     { id: 'fiscalizar', grupo: 'Mandato legislativo', nome: 'Fiscalizar o Executivo', pa: 1, desc: 'Requerimentos de informação, visitas e denúncias. Função típica de todo legislador.',
-      quem: function (G, p) { return T(p, ['leg_local', 'leg_reg', 'leg_nac', 'leg_sup']); },
+      quem: function () { return false; }, // v1.3: fundida em outra ação
+      quemAntigo: function (G, p) { return T(p, ['leg_local', 'leg_reg', 'leg_nac', 'leg_sup']); },
       exec: function (G, p) { var ef = { prest: 2, fama: 2 }; if (pais(G).gov.coal.indexOf(p.partido) >= 0) ef.partido = -2; return K().aplicaEf(G, p, ef); } },
     { id: 'projeto_local', grupo: 'Mandato local', nome: 'Apresentar projeto local', pa: 1, arg: 'local', desc: 'Projeto de lei municipal ou estadual/provincial. Depende de maioria na casa local e de orçamento.',
       quem: function (G, p) { return T(p, ['leg_local', 'leg_reg']); },
@@ -368,7 +373,7 @@ PG.acoes = (function () {
       quem: function (G, p) { return T(p, ['chefe_gov', 'chefe_ambos']); },
       exec: function (G, p, arg) { var r = PG.elenco.nomearMinistro(G, arg.area, arg.npc); return r.erro ? r : r.msg; } },
     { id: 'impeachment_pedido', grupo: 'Mandato legislativo', nome: 'Protocolar pedido de impeachment', pa: 2, desc: 'Acusa o presidente de crime de responsabilidade. O presidente da Câmara decide se abre; depois são 2/3 na Câmara e 2/3 no Senado. Só prospera com governo impopular.',
-      quem: function (G, p) { var c = pais(G); return c.def.sistema === 'presidencial' && T(p, ['leg_nac', 'leg_sup']) && c.gov.coal.indexOf(p.partido) < 0; },
+      quem: function (G, p) { var c = pais(G); return c.def.sistema === 'presidencial' && T(p, ['leg_nac', 'leg_sup']) && c.gov.coal.indexOf(p.partido) < 0 && c.aprov < 38; },
       exec: function (G, p) { var r = PG.elenco.pedirImpeachment(G); return r.erro ? r : r.msg; } },
     { id: 'mocao_censura', grupo: 'Mandato legislativo', nome: 'Apresentar moção de censura', pa: 2, desc: 'Derruba o governo se tiver maioria absoluta. Na Alemanha é construtiva: precisa eleger outro chanceler ao mesmo tempo.',
       quem: function (G, p) { var c = pais(G); return c.def.sistema !== 'presidencial' && T(p, ['leg_nac']) && c.gov.coal.indexOf(p.partido) < 0; },

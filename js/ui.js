@@ -229,7 +229,10 @@ PG.ui = (function () {
       (PG.PERFIS[c.id] ? '<div class="row"><button class="btn sm" data-a="dossie" data-v="' + c.id + '">Dossiê de ' + esc(c.def.nome) + ': sistema, história, polêmicas</button></div>' : '') +
       '<p class="small muted">Próximas eleições: ' + Object.keys(c.eleicoes).map(function (k2) { return nomeEleicao(k2) + ' ' + U.data(c.eleicoes[k2]); }).join(' · ') + (c.ue ? ' · europeias ' + U.data(G.ue.proxEleicao) : '') + '</p></section></div>';
     // ações
-    var acs = PG.acoes.disponiveis(G);
+    var todas = PG.acoes.disponiveis(G);
+    var perto = p.candidatura || Object.keys(c.eleicoes).some(function (k2) { return c.eleicoes[k2] - G.t <= 14 && c.eleicoes[k2] >= G.t; });
+    var SEC = ['trocar_partido', 'fundar_partido', 'aposentar', 'equipe', 'adi', 'apadrinhar', 'org', 'ficha', 'prometer', 'movimento', 'retorno', 'palestras'].concat(perto ? [] : ['candidatar']).concat(G.t - (c.gov.desde || 0) <= 3 ? [] : ['pleitear']);
+    var acs = todas.filter(function (a) { return SEC.indexOf(a.id) < 0; }), sec = todas.filter(function (a) { return SEC.indexOf(a.id) >= 0; });
     var grupos = {}; acs.forEach(function (a) { (grupos[a.grupo] = grupos[a.grupo] || []).push(a); });
     var ordem = Object.keys(grupos).sort(function (a, b) { var pri = ['Chefia do governo', 'Chefia do Estado', 'Ministério', 'Presidência da casa', 'Mandato legislativo', 'Governo local', 'Mandato local', 'Comissão Europeia', 'Parlamento Europeu', 'Conselho Europeu', 'ONU', 'OTAN', 'FMI', 'Banco Mundial', 'OMC', 'OMS', 'Política externa', 'Campanha']; var ia = pri.indexOf(a), ib = pri.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
     h += '<section class="stack" style="gap:18px"><div class="row between"><h2>O que fazer este mês</h2><span class="muted small">Cada ação gasta pontos da agenda (' + p.pa + ' restantes). Só aparecem as que o seu cargo permite.</span></div>' +
@@ -237,7 +240,8 @@ PG.ui = (function () {
         return '<div class="grupo-acoes"><h4>' + esc(g) + '</h4><div class="acoes">' + grupos[g].map(function (a) {
           return '<button class="acao" data-a="acao" data-v="' + a.id + '"' + (p.pa < a.pa ? ' disabled' : '') + '><span class="t">' + esc(a.nome) + '<span class="pill">' + (a.pa ? a.pa + ' pt' : 'livre') + (a.custo ? ' · ' + a.custo + ' mil' : '') + '</span></span><span class="d">' + esc(a.desc) + '</span></button>';
         }).join('') + '</div></div>';
-      }).join('') + '</section>';
+      }).join('') +
+      (sec.length ? '<details class="mais-acoes"><summary>Carreira, partido e gabinete <span class="pill">' + sec.length + '</span></summary><div class="acoes">' + sec.map(function (a) { return '<button class="acao" data-a="acao" data-v="' + a.id + '"' + (p.pa < a.pa ? ' disabled' : '') + '><span class="t">' + esc(a.nome) + '<span class="pill">' + (a.pa ? a.pa + ' pt' : 'livre') + '</span></span><span class="d">' + esc(a.desc) + '</span></button>'; }).join('') + '</div></details>' : '') + '</section>';
     h += '<section class="card"><h3>Diário da carreira</h3><div class="news">' + p.registro.slice(0, 10).map(function (r) { return '<div class="news-item"><span class="d">' + U.data(r.t) + '</span><span>' + esc(r.txt) + '</span></div>'; }).join('') + '</div></section>';
     return h;
   }

@@ -69,7 +69,7 @@ function botEsperto(G, p, acs) {
   (G.decisoes || []).filter(d => !d.feita).forEach(d => PG.crise.decidir(G, d.id, decideEsperto(G, p, d)));
   (G.acontecimentos || []).filter(a => !a.resolvido).forEach(a => PG.mestre.escolher(G, a.id, 0));
   { const ct = c.corte; if (ct && ct.indicacao) PG.jud.indicar(G, 0); }
-} let erros = 0, evCount = 0; let tierMax = 0, chefe = false, pautas = 0, cobr = 0, origens = {}, tipos = {};
+} let erros = 0, evCount = 0; let tierMax = 0, chefe = false, pautas = 0, cobr = 0, origens = {}, tipos = {}, nAcoes = [];
 for (let i = 0; i < meses; i++) {
   const p = G.jogador;
   try {
@@ -83,7 +83,7 @@ for (let i = 0; i < meses; i++) {
     p.modoAcordo = U.chance(0.5) ? 'publica' : 'bastidor';
     { const c0 = G.paises[pais], bs = c0.projetos.filter(b => b.estado === 'tramitando');
       if (bs.length && c0.politicos && U.chance(0.5)) { const ofs = PG.bast.ofertasDisponiveis(G, p, true); const r = PG.bast.negociar(G, U.pick(c0.politicos).id, U.pick(bs).id, [U.pick(ofs)], 'favor'); if (r.erro) console.log('neg erro', r.erro); } }
-    const acs = PG.acoes.disponiveis(G);
+    const acs = PG.acoes.disponiveis(G); nAcoes.push(acs.length);
     if (ESPERTO) { botEsperto(G, p, acs); PG.jogo.avancar(G); tierMax = Math.max(tierMax, PG.carreira.tier(G, G.jogador)); if (PG.carreira.ehChefeGoverno(G.jogador, G.paises[pais])) chefe = true; (G.decisoes || []).forEach(d => { if (!d.contado) { d.contado = 1; tipos[d.tipo] = (tipos[d.tipo] || 0) + 1; } if (d.t === G.t && d.tipo === 'outrolado') pautas++; if (d.t === G.t && d.tipo === 'cobranca') cobr++; }); continue; }
     for (let k = 0; k < 6; k++) {
       const a = U.pick(acs); let arg;
@@ -155,4 +155,4 @@ console.log('Capital', Math.round(p.capital), 'cred', Math.round(p.cred), 'prome
 { const c = G.paises[pais]; console.log('Vida:', 'líder', p.lider, '| equipe', Object.keys(p.equipe||{}).join(','), '| saúde', Math.round(p.saude||0), '| legado', JSON.stringify(PG.legado.calcula(G)).slice(0,120), '| contrato', c.contrato ? c.contrato.pontos.length + ' pontos, rompidos ' + c.contrato.rompidos.length : '-', '| partidos', c.partidos.length); }
 console.log('Meta: conquistas', p.conquistas.map(x => x.id).join(','), '| relatórios', (G.relatorios||[]).length, '| marcos', (p.marcos||[]).slice(0,4).map(m=>m.txt.slice(0,50)).join(' ; '));
 { const re = /ironiza|rompe com o governo|muda de posição|não recua|compara|ataca a|chama jornalistas|insinua fraude|diz que a alta|chama a inflação|promete um corte|faz comentário|confunde dados|Ministério de .* sob/; const ns = G.noticias.filter(n => n.pais === pais && re.test(n.txt)); console.log('Atores:', ns.length, 'polêmicas no histórico |', ns.slice(0, 3).map(n => n.txt.slice(0, 110)).join(' || ')); }
-console.log('RESUMO ' + JSON.stringify({ pais, seed, esperto: ESPERTO, nivel: PG.carreira.nivelMax(G.jogador), tierMax, chefe, rej: Math.round(G.jogador.rej || 0), pautas, cobr, rivais: (G.jogador.rivais || []).length, erros, origens, tipos, cargos: [...new Set((G.jogador.historico || []).map(h => h.cargo))].join(',') }));
+console.log('RESUMO ' + JSON.stringify({ pais, seed, esperto: ESPERTO, nivel: PG.carreira.nivelMax(G.jogador), tierMax, chefe, rej: Math.round(G.jogador.rej || 0), pautas, cobr, rivais: (G.jogador.rivais || []).length, erros, origens, tipos, acoesMedia: Math.round(nAcoes.reduce((a, b) => a + b, 0) / Math.max(1, nAcoes.length)), cargos: [...new Set((G.jogador.historico || []).map(h => h.cargo))].join(',') }));

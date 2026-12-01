@@ -177,7 +177,7 @@
       var p = G.jogador, c = pais(G);
       if (!(K().ehChefeGoverno(p, c) || K().temTipo(p, 'chefe_estado') || (p.funcao && p.funcao.area === 'exterior'))) return;
       CUPULAS.forEach(function (cp) {
-        if (U.mes(G.t) !== cp.mes || !cp.quem(c)) return;
+        if (U.mes(G.t) !== cp.mes || !cp.quem(c) || !U.chance(0.45)) return; // só as cúpulas em que o seu país está no centro da mesa
         var tema = U.pick(cp.temas);
         decisao(G, { tipo: 'cupula', ref: cp.id, titulo: cp.nome + ': ' + tema, texto: 'Você representa ' + c.def.nome + ' na ' + cp.nome + '. O tema que divide a mesa é ' + tema + '. Os Estados Unidos e a União Europeia esperam um lado; China e Sul Global, outro.',
           opcoes: [{ txt: 'Liderar a proposta e buscar apoio', k: 'liderar' }, { txt: 'Alinhar com EUA e União Europeia', k: 'ocidente' }, { txt: 'Alinhar com China e Sul Global', k: 'sul' }, { txt: 'Ficar em cima do muro', k: 'muro' }] });
@@ -334,8 +334,9 @@
     function mes(G) {
       var p = G.jogador, c = pais(G); if (p.aposentado || p.fama < 30) return;
       var campanha = p.candidatura && p.candidatura.t - G.t <= 4;
-      if (U.chance(campanha ? 0.12 : 0.025)) {
+      if (U.chance(campanha ? 0.08 : 0.015)) {
         var mentira = U.pick(['um vídeo manipulado com IA em que você aparece defendendo o fim da aposentadoria', 'uma montagem dizendo que você tem conta secreta no exterior', 'uma falsa notícia de que você vai fechar igrejas', 'um áudio falso em que você xinga eleitores do interior']);
+        if (PG.nucleo) { PG.nucleo.pauta(G, { txt: 'Circula nos grupos de mensagens ' + mentira + '. Já são milhões de visualizações', veiculo: 'redes', grav: campanha ? 3 : 2, prova: false, origem: 'desinformação' }); return; }
         decisao(G, { tipo: 'fake', titulo: 'Desinformação contra você', texto: 'Circula nos grupos de mensagens ' + mentira + '. Já são milhões de visualizações.', opcoes: [{ txt: 'Desmentir com vídeo e checagem dos jornais', k: 'desmentir' }, { txt: 'Processar e pedir remoção na Justiça', k: 'processar' }, { txt: 'Ignorar', k: 'ignorar' }, { txt: 'Contratar uma "agência digital" para contra-atacar com disparos em massa', k: 'agencia' }] });
       }
     }

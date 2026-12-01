@@ -37,12 +37,13 @@ PG.crise = (function () {
         if (x.blindada) ganho *= 0.4;
         x.assin = Math.max(0, Math.round(x.assin + ganho));
         if (x.assin >= x.nec) { x.aberta = true; x.abriu = G.t; x.ate = G.t + U.rint(4, 6);
+          if (PG.nucleo && G.jogador && G.jogador.pais === c.id) PG.nucleo.pauta(G, { txt: x.nome + ' é instalada e promete depoimentos explosivos sobre ' + x.sobre, alvo: 'governo', veiculo: 'referencia', grav: 3, temp: 2, origem: 'CPI' });
           var pj = G.jogador; if (pj.pais === c.id && !x.membroJogador && K().casaDoJogador(pj) && c.gov.coal.indexOf(pj.partido) < 0 && U.chance(0.6)) { x.membroJogador = true; noticia(G, c, pj.nome + ' é indicado(a) pela oposição para a ' + x.nome + '.', 'jogador'); } noticia(G, c, x.nome + ' é instalada com ' + x.assin + ' assinaturas. Governo tenta controlar a relatoria.', 'leg', { peso: 1 }); }
         else if (G.t - x.desde > 4) { x.fim = G.t; x.resultado = 'não instalada'; noticia(G, c, 'Sem assinaturas suficientes, ' + x.nome + ' não sai do papel.', 'leg', { semImprensa: true }); }
         return;
       }
       // sessões: depoimentos e vazamentos desgastam o governo
-      turnoCPI(G, c, x);
+      if (x.sessoes % 2 === 0) turnoCPI(G, c, x); // um turno tático a cada dois meses
       if (x.sigilo && G.t >= x.sigilo) { x.sigilo = null; if (U.chance(0.55)) { x.desgaste += 3.5; noticia(G, c, x.nome + ': quebra de sigilo revela transferências para empresas de fachada.', 'leg', { peso: 1 }); PG.sis.choque(G, c, -0.3, 'revelações da ' + x.nome); } else noticia(G, c, x.nome + ': quebra de sigilo não encontra nada relevante.', 'leg', { semImprensa: true }); }
       x.sessoes++;
       var d = (1.2 + U.rand() * 1.5) * (x.blindada ? 0.5 : 1) * (1 + (x.convocacoes || 0) * 0.25);

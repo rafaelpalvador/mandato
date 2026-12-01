@@ -10,6 +10,14 @@ Jogo de navegador, sem instalação e sem dependências. Você começa como vere
 
 **IA no APK e no navegador:** toque em "IA" na ficha lateral, escolha o provedor, cole a sua chave e toque em Testar. A chave fica só no aparelho. Funcionam Claude (Anthropic), Gemini (tem cota gratuita), ChatGPT, OpenRouter e Groq (cota gratuita). O "Claude desta página" só existe dentro do claude.ai. Ollama e servidores sem HTTPS não funcionam no APK (o Android bloqueia conexões sem criptografia).
 
+## Novidades da v1.3 — menos botões, mais jogo
+
+- **Lista de ações enxuta:** cerca de 15 ações à vista por mês (antes, mais de 30). Duplicatas fundidas: discurso e vídeo nas redes viram uma ação só; a disputa pelo comando do partido passa pela liderança com duelo; saem o balão de ensaio (o "off" com jornalistas faz esse papel), o "fiscalizar" genérico e a CPI duplicada. Trocar de partido, fundar partido, equipe, levar lei ao tribunal, apadrinhar, organismos internacionais e outras decisões de carreira ficam numa seção recolhida.
+- **Tudo passa pelo Holofote:** fake news contra você viram pauta (e, sem prova, negar funciona); CPI instalada entra no Holofote; o turno tático da CPI vem a cada dois meses.
+- **Menos cartões de interrupção:** cúpulas internacionais só quando o seu país está no centro da mesa; avisos de rival no máximo a cada seis meses. Cerca de 4 a 5 decisões por ano, todas ligadas às cinco peças.
+
+Calibragem (50 carreiras de 20 anos): ao acaso, 8% chegam a chefe de governo; com estratégia simples, 32%.
+
 ## Novidades da v1.2 — eleição como guerra tática
 
 - **Coligação com conta para a posse:** partidos oferecem tempo de TV, palanques e fundo em troca de um ministério se você vencer. Acordo anunciado ou de bastidor (que pode vazar na campanha). Ao tomar posse, o credor cobra; se você não cumprir, o partido rompe e sua credibilidade cai.
