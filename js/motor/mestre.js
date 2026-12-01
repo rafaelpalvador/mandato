@@ -64,7 +64,7 @@ PG.mestre = (function () {
     }
     if (Array.isArray(ef.promessas)) ef.promessas.slice(0, 2).forEach(function (id) { if (U.byId(PG.sis.PROMESSAS, id)) { var rp = PG.sis.prometer(G, id); if (!rp.erro) partes.push('promessa registrada: "' + U.byId(PG.sis.PROMESSAS, id).txt + '"'); } });
     if (ef.promessa === 'auto') { var pa = PG.sis.prometerAuto(G, origem); if (pa) partes.push('você prometeu: "' + pa.txt + '"'); }
-    if (ef.tom === 'incendiário') { K().aplicaEf(G, p, { fama: 2, rep: -1 }, true); p.estresse = Math.min(100, (p.estresse || 0) + 3); }
+    if (ef.tom === 'incendiário') { K().aplicaEf(G, p, { fama: 2, rep: -1 }, true); if (PG.nucleo) PG.nucleo.rej(G, 2); p.estresse = Math.min(100, (p.estresse || 0) + 3); }
     if (ef.campanha && p.candidatura) { var dc = Math.round(n(ef.campanha, 15)); p.campanha = U.clamp((p.campanha || 0) + dc, 0, 100); partes.push('campanha ' + U.sinal(dc, 0)); }
     if (ef.vice && PG.corrida) { var tv = PG.corrida.defineVice(G, ef.vice); if (tv) partes.push(tv); }
     if (ef.apoio2t && PG.corrida) { var ta = PG.corrida.apoioJogador(G, ef.apoio2t); if (ta) partes.push(ta); }

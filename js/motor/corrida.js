@@ -475,6 +475,9 @@ PG.corrida = (function () {
   function forcas2(G, c, s2) {
     var r = lista(G).filter(function (x) { return x.modo === 'pres' && x.turno === 2 && !x.encerrada; })[0];
     var va = s2.va, vb = s2.vb;
+    // no 2º turno a rejeição decide: quem rejeita você vota no outro
+    var kr = Math.exp(-Math.max(0, (G.jogador.rej || 0) - 40) / 28);
+    if (s2.a && s2.a.jogador) va *= kr; else if (s2.b && s2.b.jogador) vb *= kr;
     if (r) {
       va *= Math.exp(r.final[0].mom || 0); vb *= Math.exp(r.final[1].mom || 0);
       if (r.f2j) { var k = Math.pow(forcaJog2(G, c, r) / r.f2j, 0.6); if (r.final[0].jogador) va *= k; else vb *= k; }
@@ -570,6 +573,7 @@ PG.corrida = (function () {
     lista(G).filter(function (x) { return x.jog && x.modo === 'maj' && x.turno === 2 && !x.encerrada && x.t2 === G.t; }).forEach(function (r) {
       var d = PG.carreira.cargoDef(c.id, r.cargo);
       var fa = forcaMaj(G, c, r, r.final[0]) + U.gauss() * 6, fb = forcaMaj(G, c, r, r.final[1]) + U.gauss() * 6;
+      var pen2 = Math.max(0, (p.rej || 0) - 40) * 0.7; if (r.final[0].jogador) fa -= pen2; if (r.final[1].jogador) fb -= pen2; // no 2º turno, a rejeição une os outros contra você
       // eleitores dos eliminados
       var ta = 0, tb = 0;
       r.cands.forEach(function (x) { if (x === r.final[0] || x === r.final[1]) return; var v = r.r1pct[x.k] || 0, da = PG.eleicoes.dist(x.pos, r.final[0].pos), db = PG.eleicoes.dist(x.pos, r.final[1].pos); ta += v * db / (da + db + 1); tb += v * da / (da + db + 1); });

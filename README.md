@@ -10,6 +10,22 @@ Jogo de navegador, sem instalação e sem dependências. Você começa como vere
 
 **IA no APK e no navegador:** toque em "IA" na ficha lateral, escolha o provedor, cole a sua chave e toque em Testar. A chave fica só no aparelho. Funcionam Claude (Anthropic), Gemini (tem cota gratuita), ChatGPT, OpenRouter e Groq (cota gratuita). O "Claude desta página" só existe dentro do claude.ai. Ollama e servidores sem HTTPS não funcionam no APK (o Android bloqueia conexões sem criptografia).
 
+## Novidades da v1.1 — o jogo reage a você
+
+Cinco peças passam a mover o jogo inteiro:
+
+- **Holofote:** os 3 assuntos que dominam o país. Cada pauta tem temperatura (suspeita → vazamento → editorial → crise) e esquenta sozinha se ninguém mexer. Uma pauta maior empurra a menor para fora.
+- **O outro lado:** antes de uma matéria contra você sair, a redação liga pedindo posicionamento. Assumir, negar e atacar o jornal, entregar um bode expiatório ou trocar de pauta em off; cada saída tem custo.
+- **Jornalistas fictícios** (colunista, âncora, repórter econômico e investigativo). Furos verdadeiros constroem confiança; quem confia em você avisa antes de um rival agir.
+- **Rivais** que jogam de volta: plantam notas, levam seus doadores, puxam aliados e disputam sua base. Você pode antecipar a jogada, blindar o flanco ou ir para cima deles.
+- **Livro de Dívidas:** todo acordo vira dívida com nome. O público custa desgaste agora; o de bastidor sai de graça, mas pode vazar. O credor cobra na pior hora: véspera de votação ou reta final de campanha.
+- **Rejeição** separada da popularidade. Acima de 30% vira teto: no 2º turno quem rejeita você vota no outro, e pesa em nomeações, convenções e na lista do partido que você lidera.
+- **Linhas vermelhas:** cada grupo e cada bancada temática tem as suas. Cruzar uma rompe a aliança na hora e fortalece os seus rivais.
+- **Duelo de pretendentes:** para governador, senador, presidente e a liderança do partido, a convenção escolhe entre você e o rival interno mais forte.
+- **Ministérios** só na formação do governo ou numa reforma ministerial; pedir custa capital político, e o capital deixou de se recompor sozinho.
+
+Calibragem medida em 50 carreiras de 20 anos (10 países): jogando ao acaso, 4% chegam a chefe de governo; com estratégia simples, 36%. Para conferir: `node scripts/simular.cjs <país> 240 <semente> esperto`.
+
 ## Novidades da v1.0 — Próxima Geração
 
 O jogo continua 100% funcional sem IA. Quando ligada, a IA devolve um pacote estruturado (narração, tom detectado, promessas feitas e efeitos pretendidos) e o motor aplica limites rígidos a todos os números.

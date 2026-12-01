@@ -127,7 +127,7 @@ PG.carreira = (function () {
     var msgs = [];
     if (ef.pop === 'sorte') { var d = U.rint(-6, 9); p.pop += d; msgs.push('popularidade ' + U.sinal(d, 0)); }
     else if (ef.pop) { p.pop += ef.pop; msgs.push('popularidade ' + U.sinal(ef.pop, 0)); }
-    if (ef.fama) { p.fama += ef.fama; msgs.push('notoriedade ' + U.sinal(ef.fama, 0)); }
+    if (ef.fama) { p.fama += ef.fama; msgs.push('notoriedade ' + U.sinal(ef.fama, 0)); if (ef.fama > 0 && p.rej != null) p.rej = Math.min(95, p.rej + ef.fama * 0.05); }
     if (ef.prest) { p.prest += ef.prest; msgs.push('prestígio ' + U.sinal(ef.prest, 0)); }
     if (ef.rep) { p.rep += ef.rep; msgs.push('reputação ' + U.sinal(ef.rep, 0)); }
     if (ef.fundos) { p.fundos += ef.fundos; msgs.push('fundos ' + U.sinal(ef.fundos, 0) + ' mil'); }
@@ -152,6 +152,7 @@ PG.carreira = (function () {
     var pol = PG.leg.polDe(bill), k = voto === 'sim' ? 1 : -1;
     PG.sis.checaPromessas(G, bill.pol, (voto === 'sim') !== !!bill.revogar, voto === 'sim' ? 'votou a favor de "' + PG.leg.nomeProjeto(bill) + '"' : 'votou contra "' + PG.leg.nomeProjeto(bill) + '"');
     PG.GRUPOS.forEach(function (g) { p.grupos[g.id] += PG.eco.reacaoGrupo(pol, g, bill.revogar) * 0.3 * k; });
+    if (voto === 'sim' && PG.nucleo && !bill.ue) PG.nucleo.cruzou(G, bill.pol, bill.revogar, ehChefeGoverno(p, G.paises[p.pais]) && bill.estado !== 'tramitando' ? 'sancionou' : 'votou a favor de');
     var al = PG.leg.alinhamento(pol.pos, p.pos, bill.revogar) * k;
     if (al < -0.25) { p.coer -= 3; p.pop -= 1; }
     if (al > 0.25) p.coer += 1;
@@ -303,6 +304,7 @@ PG.carreira = (function () {
       if (c.def.sistemaEleitoral === 'distrital' || c.id === 'us' || c.id === 'fr') s += (forcaPartido - 25) * 0.5; // distrital depende muito do partido
     }
     s += ((p.cred != null ? p.cred : 60) - 60) * 0.1 + (PG.meta ? PG.meta.dif(G).voto : 0);
+    if (PG.nucleo) s -= PG.nucleo.penalRej(p, d.tipo.indexOf('exec') === 0);
     return { s: s, dif: dif };
   }
   function chanceLegislativa(G, p, c, d) {
@@ -418,6 +420,12 @@ PG.carreira = (function () {
       if (U.rand() > ch) { registro(G, p, 'Derrota nas primárias para ' + d.titulo + '.'); p.prest -= 3; limites(p); return { msg: 'Você perdeu as primárias do seu partido (chance estimada ' + U.fmt(ch * 100, 0) + '%).' }; }
       registro(G, p, 'Vitória nas primárias! Você é o(a) candidato(a) do partido a ' + d.titulo + '.');
     }
+    // duelo de pretendentes: para os cargos grandes, o partido escolhe entre você e o rival interno mais forte
+    if (!d.primarias && PG.nucleo && (d.tipo.indexOf('exec') === 0 && d.tipo !== 'exec_local' || d.tipo === 'leg_sup' || d.tipo === 'chefe_ambos' || d.tipo === 'chefe_gov') && !(p.mandato && p.mandato.cargo === cargoId)) {
+      var duelo = PG.nucleo.duelo(G, p, d);
+      if (!duelo.ok) { p.prest -= 3; p.partidoRel -= 4; limites(p); registro(G, p, duelo.txt); return { msg: duelo.txt }; }
+      registro(G, p, duelo.txt);
+    }
     p.candidatura = { cargo: cargoId, t: tEleicao };
     p.campanha = 0; p.fundosCampanha = 0;
     registro(G, p, 'Candidatura registrada: ' + d.titulo + ' (eleição em ' + U.dataLonga(tEleicao) + ').');
@@ -434,8 +442,13 @@ PG.carreira = (function () {
       if (ehChefeGoverno(p, c)) return { erro: 'Você chefia o governo.' };
       if (p.prest < d.prest) return { erro: 'Prestígio insuficiente (precisa de ' + d.prest + ').' };
       if (c.id === 'uk' && !tem(p, 'mp')) return { erro: 'No Reino Unido ministros precisam ter assento no Parlamento.' };
-      var ch = U.clamp((p.prest - d.prest) / 50 + p.partidoRel / 200 + p.rep / 400, 0.05, 0.8);
+      if (p.pleitouMin != null && G.t - p.pleitouMin < 12) return { erro: 'Você já pediu um ministério há pouco. Insistir agora pega mal: espere ' + (12 - (G.t - p.pleitouMin)) + ' meses.' };
+      if ((p.capital || 0) < 8) return { erro: 'Pedir um ministério custa 8 de capital político.' };
+      p.pleitouMin = G.t; p.capital -= 8;
+      var janela = G.t - (c.gov.desde || 0) <= 3 ? 1 : (c.aprov < 38 ? 0.6 : 0.3); // formação do governo ou reforma ministerial em crise
+      var ch = U.clamp((p.prest - d.prest) / 60 + p.partidoRel / 250 + p.rep / 500, 0.04, 0.55) * (PG.nucleo ? PG.nucleo.fichaLimpa(G, p) : 1);
       if (d.sabatina) ch *= U.byId(c.partidos, p.partido).sen >= c.def.senado.total / 2 ? 1 : 0.7;
+      ch *= janela;
       if (U.rand() < ch) {
         posse(G, p, d.id, { area: area });
         c.gov.ministros.forEach(function (m) { if (m.area === area) { m.nome = p.nome; m.partido = p.partido; m.jogador = true; } });
@@ -476,7 +489,7 @@ PG.carreira = (function () {
     var p = G.jogador; if (!p) return;
     var c = G.paises[p.pais]; if (!c || !c.ue) return;
     if (p.querComissario && c.gov.coal.indexOf(p.partido) >= 0 && !ehChefeGoverno(p, c)) {
-      var ch = U.clamp((p.prest - 55) / 40, 0.1, 0.85);
+      var ch = U.clamp((p.prest - 60) / 50, 0.05, 0.6) * (PG.nucleo ? PG.nucleo.fichaLimpa(G, p) : 1);
       if (U.rand() < ch) {
         var areas = ['economia', 'clima', 'comercio', 'digital', 'defesa', 'emprego', 'interior', 'agricultura', 'fiscal', 'alargamento'];
         var area = U.pick(areas);
@@ -518,8 +531,9 @@ PG.carreira = (function () {
     var p = G.jogador, st = G.orgs[o.id];
     var c = G.paises[p.pais];
     var aliados = U.sum(PG.mundo.todos(G), function (x) { return (x.rel[c.id] || 0) > 30 ? 1 : 0; });
-    var ch = U.clamp((p.prest - o.prest) / 30 + aliados / 40 + p.rep / 300, 0.08, 0.85);
+    var ch = U.clamp((p.prest - o.prest) / 40 + aliados / 60 + p.rep / 400, 0.04, 0.5) * (PG.nucleo ? PG.nucleo.fichaLimpa(G, p) : 1);
     if (o.id === 'onu') ch *= 0.85; // veto no Conselho de Segurança
+    if (c.gov.coal.indexOf(p.partido) < 0 && !ehChefeGoverno(p, c)) ch *= 0.3; // sem o apoio do próprio governo, a candidatura nasce fraca
     if (U.rand() < ch) {
       st.titular = p.nome; st.pais = p.pais; st.ate = G.t + o.mandato; st.jogador = true;
       posse(G, p, 'org_' + o.id);

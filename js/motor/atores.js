@@ -60,6 +60,7 @@ PG.atores = (function () {
     var fr = U.pick(['"' + p.nome + ' é um(a) oportunista que muda de opinião conforme o vento."', '"Vamos mostrar ao país quem é ' + p.nome + ' de verdade."', 'que ' + p.nome + ' "não entrega nada além de discurso"', 'que ' + p.nome + ' "traiu quem acreditou nas promessas"']);
     PG.mundo.noticia(G, c.id, n.nome + ' (' + PG.bast.sigla(c, n.partido) + ') diz ' + fr, 'jogador', { valencia: -0.6 });
     PG.carreira.aplicaEf(G, p, { pop: -1, fama: 1 }, true);
+    if (PG.nucleo) PG.nucleo.rej(G, 1);
     n.rel -= 3;
     return true;
   }
@@ -97,7 +98,7 @@ PG.atores = (function () {
         else if (r < 0.78 && n.tom > 0.45 && n.rel < 0) feito = atacarJogador(G, c, n);
         else if (r < 0.88 && n.ego > 0.6) feito = insistir(G, c, n);
         else if (n.competencia < 0.45) feito = maGestao(G, c, n);
-        if (feito) { n0++; if (minha) PG.bast.lembrar(G, n, 'virou notícia', 0); }
+        if (feito) { n0++; if (minha) { PG.bast.lembrar(G, n, 'virou notícia', 0); if ((G.jogador.rivais || []).indexOf(n.id) >= 0) n.munJog = Math.min(3, (n.munJog || 0) + 1); } }
       });
     }
   }

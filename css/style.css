@@ -742,3 +742,22 @@ details.impacto summary::before { display: none; }
 .veredito .num-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
 .veredito .num-grid div { background: var(--surface-2, rgba(0,0,0,.04)); border-radius: 8px; padding: 8px; }
 .veredito .num-grid b { display: block; font-family: var(--f-mono); font-size: 1.1rem; }
+
+/* núcleo: holofote, rivais, dívidas */
+.mesa-col.holofote { grid-column: 1 / -1; }
+.pauta { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; background: var(--surface); }
+.pauta.vazia { border-style: dashed; background: transparent; }
+.pauta.minha { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.pauta.minha.t3, .pauta.minha.t4 { background: color-mix(in srgb, var(--bad) 8%, var(--surface)); }
+.termo-t { display: flex; flex-direction: column-reverse; gap: 2px; padding-top: 2px; }
+.termo-t i { display: block; width: 8px; height: 6px; border-radius: 2px; background: var(--line); }
+.termo-t i.on { background: var(--warn, #c77d00); }
+.pauta.t3 .termo-t i.on, .pauta.t4 .termo-t i.on { background: var(--bad); }
+.rivais { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; align-items: baseline; }
+.rivais .rv { font-size: .84rem; }
+.dividas, .jornalistas { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 8px; }
+.dv, .jn { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.dv.bastidor { border-style: dashed; }
+.jn .conf { font-family: var(--f-mono); font-size: .8rem; }
+.linha-v { color: var(--bad); }
+.opcao[disabled] { opacity: .5; cursor: not-allowed; }

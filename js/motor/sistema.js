@@ -78,7 +78,7 @@ PG.sis = (function () {
   function quebra(G, x, pr, como) {
     var p = G.jogador, c = G.paises[p.pais];
     x.estado = 'quebrada'; x.quebradaEm = G.t;
-    p.cred = Math.max(0, p.cred - 15);
+    p.cred = Math.max(0, p.cred - 15); if (PG.nucleo) PG.nucleo.rej(G, 6, 'promessa quebrada');
     var gr = {}; for (var g in pr.gr) gr[g] = -Math.round(pr.gr[g] * 1.5);
     K().aplicaEf(G, p, { pop: -3, rep: -2, grupos: gr }, true);
     var J = PG.imprensa.jornaisPais(c.id), jornal = U.pick(J.nacional || [{ nome: 'A imprensa' }]).nome;
@@ -207,7 +207,7 @@ PG.sis = (function () {
     }
     // capital político: renda mensal e desgaste
     var chefe = K().ehChefeGoverno(p, c);
-    var renda = PG.meta.dif(G).capital * (p.estresse > 75 ? 0.8 : 1) * (1.5 + p.prest / 45) + (p.lider ? 1 : 0) + (chefe ? (c.aprov - 40) / 12 : 0) + (p.cred - 60) / 40;
+    var renda = PG.meta.dif(G).capital * (p.estresse > 75 ? 0.8 : 1) * (0.5 + p.prest / 110) + (p.lider ? 1 : 0) + (chefe ? (c.aprov - 40) / 12 : 0) + (p.cred - 60) / 40;
     p.capital = U.clamp(p.capital + renda - (p.capital > 70 ? (p.capital - 70) * 0.05 : 0), 0, 100);
     // estresse: agenda cheia, crises e investigações acumulam; folga alivia
     if (p.estresse == null) p.estresse = 20;
@@ -217,10 +217,10 @@ PG.sis = (function () {
     // credibilidade volta devagar
     p.cred = U.clamp(p.cred + (p.cred < 60 ? 0.25 : -0.05), 0, 100);
     // NPCs com ambição: desafio à sua liderança no partido
-    if (p.lider && c.politicos && U.chance(0.025)) {
-      var riv = c.politicos.filter(function (n) { return n.partido === p.partido && !n.real && n.ambicao > 0.75 && n.rel < 10; })[0];
+    if (p.lider && c.politicos && U.chance(0.025 + Math.max(0, (p.rej || 0) - 45) / 600)) {
+      var riv = c.politicos.filter(function (n) { return n.partido === p.partido && !n.real && (n.ambicao > 0.75 || (p.rivais || []).indexOf(n.id) >= 0) && n.rel < 10; })[0];
       if (riv) {
-        var forca = p.prest * 0.5 + p.partidoRel * 0.5 + p.capital * 0.2, dele = 30 + riv.influencia * 0.8 + riv.ambicao * 25 + U.gauss() * 12;
+        var forca = p.prest * 0.5 + p.partidoRel * 0.5 + p.capital * 0.2 - Math.max(0, (p.rej || 0) - 40) * 0.5, dele = 30 + riv.influencia * 0.8 + riv.ambicao * 25 + U.gauss() * 12;
         if (dele > forca) { p.lider = false; p.partidoRel -= 8; capital(G, -10, 'perdeu a liderança do partido'); K().registro(G, p, riv.nome + ' articulou com a bancada e tomou de você a liderança do partido.'); PG.mundo.noticia(G, c.id, riv.nome + ' derruba ' + p.nome + ' e assume a liderança do ' + PG.bast.sigla(c, p.partido) + '.', 'jogador', { valencia: -1 }); riv.rel -= 15; }
         else { capital(G, 4, 'resistiu a um desafio interno'); K().registro(G, p, riv.nome + ' tentou tomar a liderança do partido, mas você manteve o controle.'); riv.rel -= 10; riv.rancor = Math.min(100, (riv.rancor || 0) + 25); }
       }

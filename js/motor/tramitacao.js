@@ -128,7 +128,7 @@ PG.tram = (function () {
         Object.keys(f.frac || {}).forEach(function (pid) { b.apoios[pid] = (b.apoios[pid] || 0) + 0.3 * Math.min(1, f.frac[pid] * 2); });
         return { msg: 'A ' + f.nome + ' fecha com o projeto em troca de um trecho sobre "' + b.jabuti.nome + '".' };
       }
-      case 'emendas': c.gov.coal.forEach(function (pid) { b.apoios[pid] = (b.apoios[pid] || 0) + 0.14; }); c.extra = c.extra || {}; c.extra.def = (c.extra.def || 0) + 0.04; return { msg: 'Emendas liberadas para a base. A coalizão se alinha.' };
+      case 'emendas': c.gov.coal.forEach(function (pid) { b.apoios[pid] = (b.apoios[pid] || 0) + 0.14; }); c.extra = c.extra || {}; c.extra.def = (c.extra.def || 0) + 0.04; var lid = (c.politicos || []).filter(function (n) { return n.liderBancada && c.gov.coal.indexOf(n.partido) >= 0; })[0]; if (lid && PG.nucleo) PG.nucleo.divida(G, lid.id, 'emendas para a base em "' + PG.leg.nomeProjeto(b) + '"', 'bastidor'); return { msg: 'Emendas liberadas para a base. A coalizão se alinha, e ' + (lid ? lid.nome : 'os líderes') + ' anota(m) o favor.' };
       case 'urgencia': if (b.com) { var n = U.byId(c.politicos || [], b.com.relator); b.com.ate = G.t; aplicarParecer(G, c, b, 'favoravel', n ? n.nome : 'O relator de plenário'); } b.proxVotacao = G.t; return { msg: 'Urgência aprovada: "' + nome + '" vai a voto no fim deste mês.' };
       case 'pressao': {
         var ap = b.apoioPublico || 50;

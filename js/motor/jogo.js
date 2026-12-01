@@ -31,6 +31,7 @@ PG.jogo = (function () {
     PG.vida.mes(G);
     PG.atores.mes(G);
     PG.geo.mes(G);
+    PG.nucleo.mes(G);
     var c = G.paises[p.pais];
     if (G.t % 4 === 2 && !PG.carreira.ehChefeGoverno(p, c) && PG.ia.usa('leisNPC')) PG.leisCustom.leiDoGoverno(G, c);
     G.acontecimentos = (G.acontecimentos || []).filter(function (a) { return !a.resolvido && G.t - a.t < 3; });
@@ -57,7 +58,7 @@ PG.jogo = (function () {
   function exportar(G) { return btoa(unescape(encodeURIComponent(JSON.stringify(G)))); }
   function importar(txt) { var G = JSON.parse(decodeURIComponent(escape(atob(txt.trim())))); PG.G = G; PG.mundo.anexarTodos(G); PG.leisCustom.registrarTodas(G); compat(G); return G; }
   // saves antigos ganham os sistemas novos
-  function compat(G) { if (G.jogador) PG.sis.iniciaJogador(G.jogador); for (var k in G.paises) PG.sis.iniciaPais(G.paises[k]); }
+  function compat(G) { if (G.jogador) { PG.sis.iniciaJogador(G.jogador); PG.nucleo.inicia(G); } for (var k in G.paises) PG.sis.iniciaPais(G.paises[k]); }
 
   return { novo: novo, avancar: avancar, salvar: salvar, carregar: carregar, apagar: apagar, exportar: exportar, importar: importar };
 })();

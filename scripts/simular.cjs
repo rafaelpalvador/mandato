@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const raiz = path.join(__dirname, '..');
 const ORDEM = ['js/motor/util.js','js/data/ideologias.js','js/data/politicas.js','js/data/paises.js','js/data/organizacoes.js','js/data/midia.js','js/data/regioes.js','js/data/politicos-reais.js','js/data/eventos.js','js/data/europa.js','js/motor/ia.js',
-  'js/motor/economia.js','js/motor/legislativo.js','js/motor/mundo.js','js/motor/eleicoes.js','js/motor/imprensa.js','js/motor/bastidores.js','js/motor/leiscustom.js','js/motor/mapa.js','js/motor/elenco.js','js/motor/mestre.js','js/motor/eventos.js','js/motor/corrida.js','js/motor/sistema.js','js/motor/tramitacao.js','js/motor/judiciario.js','js/motor/crise.js','js/motor/vida.js','js/motor/meta.js','js/motor/atores.js','js/motor/geo.js','js/motor/carreira.js','js/motor/acoes.js','js/motor/jogo.js'];
+  'js/motor/economia.js','js/motor/legislativo.js','js/motor/mundo.js','js/motor/eleicoes.js','js/motor/imprensa.js','js/motor/bastidores.js','js/motor/leiscustom.js','js/motor/mapa.js','js/motor/elenco.js','js/motor/mestre.js','js/motor/eventos.js','js/motor/corrida.js','js/motor/sistema.js','js/motor/tramitacao.js','js/motor/judiciario.js','js/motor/crise.js','js/motor/vida.js','js/motor/meta.js','js/motor/atores.js','js/motor/geo.js','js/motor/nucleo.js','js/motor/carreira.js','js/motor/acoes.js','js/motor/jogo.js'];
 const ctx = { console, Math, JSON, setTimeout, localStorage: { getItem(){return null}, setItem(){}, removeItem(){} } };
 ctx.window = ctx; vm.createContext(ctx);
 for (const f of ORDEM) vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx, { filename: f });
@@ -11,20 +11,72 @@ const pais = process.argv[2] || 'br', meses = +(process.argv[3] || 360), seed = 
 const def = PG.PAISES.find(p => p.id === pais);
 const inicio = def.cargos.find(c => c.tipo === 'leg_nac').id;
 const G = PG.jogo.novo({ nome: 'Teste Silva', idade: 35, pais, partido: def.partidos[0].id, ideo: def.partidos[0].ideo, formacao: 'advogado', inicio, seed });
-const U = PG.util; let erros = 0, evCount = 0;
+const U = PG.util;
+const ESPERTO = process.argv[5] === 'esperto';
+// ---------- bot estratégico: protege a base, escolhe as brigas, gere rejeição e dívidas ----------
+function cruzaMinhaBase(G, p, b) { const L = PG.nucleo.LINHAS; return Object.keys(L).some(g => L[g].indexOf(b.pol) >= 0 && !b.revogar && (p.grupos[g] || 0) > 3); }
+function votoEsperto(G, p, b) {
+  if (cruzaMinhaBase(G, p, b)) return 'nao';
+  const c = G.paises[p.pais], meu = U.byId(c.partidos, p.partido);
+  return PG.leg.apoioPartido(G, c, meu, b) > 0.5 ? 'sim' : 'nao';
+}
+function decideEsperto(G, p, d) {
+  const ok = k => { const o = d.opcoes.find(x => x.k === k); return o && o.ok !== false; };
+  if (d.tipo === 'outrolado') { const x = (G.holofote || []).find(y => y.id === d.ref); if (ok('off')) return 'off'; return x && x.prova ? 'assumir' : 'negar'; }
+  if (d.tipo === 'cobranca') { const dv = (p.dividas || []).find(y => y.id === d.ref), n = dv && U.byId(G.paises[p.pais].politicos, dv.credor); if (n && n.influencia < 3 && !(p.candidatura)) return 'recusar'; return (p.capital || 0) < 12 && ok('adiar') ? 'adiar' : 'pagar'; }
+  if (d.tipo === 'ameaca') return (p.capital || 0) >= 10 ? 'antecipar' : (p.capital || 0) >= 4 ? 'blindar' : 'deixar';
+  if (d.tipo === 'infiel') return 'enquadrar';
+  if (d.tipo === 'conspira') return (p.capital || 0) >= 8 ? 'cargo' : 'enfrentar';
+  if (d.tipo === 'posicao') return 'alternativa';
+  return d.opcoes[0].k;
+}
+function proximoCargo(G, p) {
+  const c = G.paises[p.pais], K = PG.carreira, nv = K.nivelMax(p);
+  const L = c.def.cargos.filter(d => d.acesso === 'eleicao' && d.nivel >= nv && !K.podeCandidatar(G, p, d)).map(d => {
+    const ch = d.tipo.indexOf('exec') === 0 ? K.chanceExecutivo(G, p, c, d) : K.chanceLegislativa(G, p, c, d);
+    return { d, ch, v: ch * (1 + (d.nivel - nv) * 0.6) };
+  }).filter(x => x.ch > 0.3).sort((a, b) => b.v - a.v);
+  return L[0] && L[0].d.id;
+}
+function botEsperto(G, p, acs) {
+  const c = G.paises[p.pais], K = PG.carreira, tem = id => acs.some(a => a.id === id);
+  p.modoAcordo = 'publica';
+  const fazer = (id, arg) => { if (p.pa < 1 || !tem(id)) return false; const r = PG.acoes.executar(G, id, arg); return !(r && r.erro); };
+  if ((p.estresse || 0) > 70) fazer('folga');
+  if (!p.candidatura) { const alvo = proximoCargo(G, p); if (alvo) fazer('candidatar', alvo); }
+  const camp = p.candidatura && p.candidatura.t - G.t <= 3;
+  if (camp) { for (const t of ['tv', 'comicio', 'porta', 'debate']) fazer('campanha', t); }
+  const riv = (p.rivais || []).find(id => { const n = U.byId(c.politicos, id); return n && n.munJog > 0; });
+  if (riv) fazer('rival', { npc: riv, modo: 'expor' });
+  const J = PG.nucleo.jornalistas(G, c);
+  if (Math.max(...J.map(j => j.conf)) < 2 && G.t % 3 === 0) fazer('off', J.slice().sort((a, b) => b.conf - a.conf)[0].id);
+  if (p.partidoRel < 60) fazer('partido');
+  if (!p.lider && K.tier(G, p) >= 1 && p.prest > 60 && PG.nucleo.fichaLimpa(G, p) > 0.7 && G.t % 6 === 0) fazer('lideranca');
+  if (c.gov.coal.indexOf(p.partido) >= 0 && G.t - (c.gov.desde || 0) <= 3 && !K.ehChefeGoverno(p, c)) fazer('pleitear', { alvo: 'ministro', area: U.pick(Object.keys(PG.AREAS)) });
+  if (p.fundos < 120) fazer('arrecadar');
+  const top = Object.keys(p.grupos).sort((a, b) => p.grupos[b] - p.grupos[a])[0];
+  if (top) fazer('grupo', top);
+  if ((p.rej || 0) < 45) fazer(U.pick(['entrevista', 'discurso']));
+  fazer('base'); fazer('militancia');
+  (G.decisoes || []).filter(d => !d.feita).forEach(d => PG.crise.decidir(G, d.id, decideEsperto(G, p, d)));
+  (G.acontecimentos || []).filter(a => !a.resolvido).forEach(a => PG.mestre.escolher(G, a.id, 0));
+  { const ct = c.corte; if (ct && ct.indicacao) PG.jud.indicar(G, 0); }
+} let erros = 0, evCount = 0; let tierMax = 0, chefe = false, pautas = 0, cobr = 0, origens = {};
 for (let i = 0; i < meses; i++) {
   const p = G.jogador;
   try {
     // jogador "bot": vota em tudo, faz ações e tenta subir
     const casa = PG.carreira.casaDoJogador(p);
-    if (casa) G.paises[pais].projetos.filter(b => b.estado==='tramitando' && b.proxVotacao===G.t).forEach(b => PG.carreira.votar(G, b.id, U.chance(0.6)?'sim':'nao'));
-    G.paises[pais].projetos.filter(b => b.estado==='sancao').forEach(b => PG.carreira.decidirSancao(G, b.id, U.chance(0.7)));
+    if (casa) G.paises[pais].projetos.filter(b => b.estado==='tramitando' && b.proxVotacao===G.t).forEach(b => PG.carreira.votar(G, b.id, ESPERTO ? votoEsperto(G, p, b) : (U.chance(0.6)?'sim':'nao')));
+    G.paises[pais].projetos.filter(b => b.estado==='sancao').forEach(b => PG.carreira.decidirSancao(G, b.id, ESPERTO ? votoEsperto(G, p, b) === 'sim' : U.chance(0.7)));
     if (G.cartaPendente) PG.carreira.resolveCarta(G, 0);
     (G.acontecimentos || []).filter(a => !a.resolvido).forEach(a => { const r = PG.mestre.escolher(G, a.id, U.rint(0, a.opcoes.length - 1)); evCount++; if (r.erro) console.log('ev erro', r.erro); });
     (G.recados || []).filter(r => !r.resolvido).forEach(r => { const i = U.rint(0, r.opcoes.length - 1); PG.bast.responderRecado(G, r.id, r.opcoes[i].acao, i); });
+    p.modoAcordo = U.chance(0.5) ? 'publica' : 'bastidor';
     { const c0 = G.paises[pais], bs = c0.projetos.filter(b => b.estado === 'tramitando');
       if (bs.length && c0.politicos && U.chance(0.5)) { const ofs = PG.bast.ofertasDisponiveis(G, p, true); const r = PG.bast.negociar(G, U.pick(c0.politicos).id, U.pick(bs).id, [U.pick(ofs)], 'favor'); if (r.erro) console.log('neg erro', r.erro); } }
     const acs = PG.acoes.disponiveis(G);
+    if (ESPERTO) { botEsperto(G, p, acs); PG.jogo.avancar(G); tierMax = Math.max(tierMax, PG.carreira.tier(G, G.jogador)); if (PG.carreira.ehChefeGoverno(G.jogador, G.paises[pais])) chefe = true; (G.decisoes || []).forEach(d => { if (d.t === G.t && d.tipo === 'outrolado') pautas++; if (d.t === G.t && d.tipo === 'cobranca') cobr++; }); continue; }
     for (let k = 0; k < 6; k++) {
       const a = U.pick(acs); let arg;
       if (a.arg === 'grupo') arg = U.pick(PG.GRUPOS).id;
@@ -41,6 +93,8 @@ for (let i = 0; i < meses; i++) {
       else if (a.arg === 'npc_alvo') arg = U.pick(G.paises[pais].politicos).id;
       else if (a.arg === 'npc_dossie') arg = Object.keys(p.dossies || {})[0];
       else if (a.arg === 'ideo_partido') arg = p.ideo;
+      else if (a.arg === 'rival') arg = { npc: U.pick(p.rivais || [0]), modo: U.pick(['expor', 'aliado']) };
+      else if (a.arg === 'jornalista') arg = U.pick(PG.nucleo.jornalistas(G, G.paises[pais])).id;
       else if (a.arg === 'vazamento') arg = { npc: Object.keys(p.dossies || {})[0], veiculo: U.pick(['tabloide', 'economico', 'referencia', 'tv', 'redes']) };
       else if (a.arg === 'politica_balao') arg = U.pick(PG.POLITICAS).id;
       else if (a.arg === 'movimento') arg = U.pick(PG.civil.movimentos(G.paises[pais])).nome;
@@ -58,6 +112,8 @@ for (let i = 0; i < meses; i++) {
     (G.decisoes || []).filter(d => !d.feita).forEach(d => PG.crise.decidir(G, d.id, U.pick(d.opcoes).k));
     { const ct = G.paises[pais].corte; if (ct && ct.indicacao) PG.jud.indicar(G, U.rint(0, 3)); }
     PG.jogo.avancar(G);
+    tierMax = Math.max(tierMax, PG.carreira.tier(G, G.jogador)); if (PG.carreira.ehChefeGoverno(G.jogador, G.paises[pais])) chefe = true;
+    (G.holofote || []).forEach(x => { if (x.t === G.t - 1 || x.t === G.t) { origens[x.origem || '?'] = (origens[x.origem || '?'] || 0) + (x.contada ? 0 : 1); x.contada = 1; } }); (G.decisoes || []).forEach(d => { if (d.t === G.t && d.tipo === 'outrolado') pautas++; if (d.t === G.t && d.tipo === 'cobranca') cobr++; });
   } catch (e) { erros++; console.log('ERRO t=' + G.t, e.stack.split('\n').slice(0,4).join(' | ')); if (erros > 5) break; }
 }
 const c = G.paises[pais], p = G.jogador;
@@ -90,3 +146,4 @@ console.log('Capital', Math.round(p.capital), 'cred', Math.round(p.cred), 'prome
 { const c = G.paises[pais]; console.log('Vida:', 'líder', p.lider, '| equipe', Object.keys(p.equipe||{}).join(','), '| saúde', Math.round(p.saude||0), '| legado', JSON.stringify(PG.legado.calcula(G)).slice(0,120), '| contrato', c.contrato ? c.contrato.pontos.length + ' pontos, rompidos ' + c.contrato.rompidos.length : '-', '| partidos', c.partidos.length); }
 console.log('Meta: conquistas', p.conquistas.map(x => x.id).join(','), '| relatórios', (G.relatorios||[]).length, '| marcos', (p.marcos||[]).slice(0,4).map(m=>m.txt.slice(0,50)).join(' ; '));
 { const re = /ironiza|rompe com o governo|muda de posição|não recua|compara|ataca a|chama jornalistas|insinua fraude|diz que a alta|chama a inflação|promete um corte|faz comentário|confunde dados|Ministério de .* sob/; const ns = G.noticias.filter(n => n.pais === pais && re.test(n.txt)); console.log('Atores:', ns.length, 'polêmicas no histórico |', ns.slice(0, 3).map(n => n.txt.slice(0, 110)).join(' || ')); }
+console.log('RESUMO ' + JSON.stringify({ pais, seed, esperto: ESPERTO, nivel: PG.carreira.nivelMax(G.jogador), tierMax, chefe, rej: Math.round(G.jogador.rej || 0), pautas, cobr, rivais: (G.jogador.rivais || []).length, erros, origens, cargos: [...new Set((G.jogador.historico || []).map(h => h.cargo))].join(',') }));

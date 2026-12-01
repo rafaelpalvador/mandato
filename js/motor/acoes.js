@@ -42,9 +42,10 @@ PG.acoes = (function () {
       quem: function (G, p) { return !p.lider && p.prest >= 40; },
       exec: function (G, p) {
         var c = pais(G), pa = U.byId(c.partidos, p.partido);
-        var ch = U.clamp((p.prest - 40) / 60 + (p.partidoRel - 50) / 100 + (p.fama - 30) / 200, 0.05, 0.85);
+        var ch = U.clamp((p.prest - 45) / 70 + (p.partidoRel - 55) / 100 + (p.fama - 30) / 250, 0.03, 0.6) * (PG.nucleo ? Math.sqrt(PG.nucleo.fichaLimpa(G, p)) : 1);
         if (K().ehChefeGoverno(p, c)) ch = 0.95;
-        if (U.rand() < ch) { p.lider = true; pa.lider = p.nome; K().registro(G, p, 'Você foi eleito(a) líder do ' + pa.sigla + '.'); PG.mundo.noticia(G, c.id, p.nome + ' vence a disputa interna e passa a liderar o ' + pa.sigla + '.', 'jogador'); p.prest += 6; p.fama += 6;
+        var dl = !K().ehChefeGoverno(p, c) && PG.nucleo ? PG.nucleo.duelo(G, p, { tipo: c.def.sistema === 'presidencial' ? 'exec_reg' : 'chefe_gov', titulo: 'a liderança do partido' }) : null;
+        if (dl ? dl.ok : U.rand() < ch) { p.lider = true; pa.lider = p.nome; K().registro(G, p, 'Você foi eleito(a) líder do ' + pa.sigla + '.'); PG.mundo.noticia(G, c.id, p.nome + ' vence a disputa interna e passa a liderar o ' + pa.sigla + '.', 'jogador'); p.prest += 6; p.fama += 6;
           // no parlamentarismo, se o partido governa, o novo líder pode assumir
           if (c.def.sistema !== 'presidencial' && c.gov.chefePartido === pa.id && K().podeSerChefeGov(p, c) && c.id !== 'fr') { c.gov.chefe = p.nome; K().assumeChefeGov(G, p, c); PG.mundo.noticia(G, c.id, p.nome + ' assume como ' + c.def.chefeGov.toLowerCase() + '.', 'governo'); }
           K().limites(p); return 'Vitória! Você lidera o ' + pa.sigla + '.'; }
@@ -61,6 +62,17 @@ PG.acoes = (function () {
     { id: 'retorno', grupo: 'Carreira', nome: 'Articular a volta', pa: 1, desc: 'Sem mandato, você faz almoços, palestras e telefonemas para manter o nome vivo e costurar a próxima candidatura.',
       quem: function (G, p) { return !p.aposentado && K().tier(G, p) === 0; },
       exec: function (G, p) { K().aplicaEf(G, p, { prest: 2, partido: 3, fama: 1 }, true); PG.sis.capital(G, 2); return 'Telefonemas e jantares: você continua no jogo. Prestígio e relação com o partido sobem.'; } },
+    { id: 'rival', grupo: 'Bastidores', nome: 'Ir para cima de um rival', pa: 1, arg: 'rival', desc: 'Expor as contradições dele(a) (funciona melhor com munição: gafes, votos incoerentes, dossiês) ou roubar um aliado do grupo dele(a), o que vira dívida.',
+      quem: function (G, p) { return !p.aposentado && (p.rivais || []).length > 0; },
+      exec: function (G, p, arg) { var r = PG.nucleo.atacarRival(G, arg.npc, arg.modo); return r.erro ? r : r.msg; } },
+    { id: 'off', grupo: 'Bastidores', nome: 'Conversar em off com um jornalista', pa: 1, arg: 'jornalista', desc: 'Entregar informação verdadeira constrói confiança. Jornalista que confia em você avisa antes de um rival agir.',
+      quem: function (G, p) { return !p.aposentado; },
+      exec: function (G, p, arg) {
+        var j = U.byId(PG.nucleo.jornalistas(G, pais(G)), arg); if (!j) return { erro: 'Jornalista não encontrado.' };
+        var mun = PG.nucleo.municoes(G)[0];
+        if (mun) { var n = U.byId(pais(G).politicos, mun.id); if (mun.tipo === 'dossie') delete p.dossies[mun.id]; else if (n) n.munJog--; PG.nucleo.confia(G, j.id, 1); if (n) PG.nucleo.pauta(G, { txt: n.nome + ' (' + PG.bast.sigla(pais(G), n.partido) + ') é alvo de reportagem de ' + j.veiculo, alvo: 'npc', npc: n.id, veiculo: ({ colunista: 'tabloide', ancora: 'tv', economico: 'economico', investigativo: 'referencia' })[j.tipo], grav: 2, prova: true }); return 'Você entrega um furo verdadeiro sobre ' + mun.nome + '. ' + j.nome + ' passa a confiar mais em você.'; }
+        if (U.chance(0.35)) { PG.nucleo.confia(G, j.id, 1); return 'Um bom papo sobre os bastidores do plenário. ' + j.nome + ' anota o seu nome.'; }
+        return 'Sem nada de novo para contar, a conversa não rende.'; } },
     { id: 'apadrinhar', grupo: 'Partido', nome: 'Apadrinhar um jovem político', pa: 1, desc: 'Até dois afilhados. Crescem à sua sombra, viram herdeiros possíveis e, um dia, podem romper. Custa 10 de capital.',
       quem: function (G, p) { return !p.aposentado && K().tier(G, p) >= 2; },
       exec: function (G, p) { var r = PG.geo.apadrinhar(G); return r.erro ? r : r.msg; } },

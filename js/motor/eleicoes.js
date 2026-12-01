@@ -35,7 +35,7 @@ PG.eleicoes = (function () {
     var sw = (c.aprov - 42) / 100 * (lider ? 1.3 : gov ? 0.7 : -0.35);
     sw += (G.tend[p.ideo] || 0);
     if (c.blocos) { var mobAj = 0, wt = 0; PG.GRUPOS.forEach(function (g) { var b = c.blocos[g.id]; if (!b) return; var w = g.peso, al = PG.leg.alinhamento({ e: g.pos.e, s: g.pos.s }, p.pos); mobAj += w * al * (b.mob - 40) / 100; wt += w; }); sw += U.clamp(mobAj / (wt || 1) * 0.6, -0.15, 0.15); }
-    if (j && j.pais === c.id && j.partido === p.id) sw += U.clamp((j.fama / 100) * ((j.pop - 45) / 100) * (j.lider ? 1.2 : 0.4), -0.2, 0.22);
+    if (j && j.pais === c.id && j.partido === p.id) sw += U.clamp((j.fama / 100) * ((j.pop - 45) / 100) * (j.lider ? 1.2 : 0.4), -0.2, 0.22) - (j.lider ? Math.max(0, (j.rej || 0) - 40) / 120 : 0); // líder rejeitado afunda a lista
     return base * Math.exp(sw);
   }
   // Intenção de voto por partido. Com corrida acompanhada por pesquisas, o resultado segue a tendência delas
@@ -264,7 +264,7 @@ PG.eleicoes = (function () {
 
   function forcaJogador(G, j, c, p, base) {
     var camp = (j.campanha || 0);
-    return ((j.cred != null ? j.cred : 60) - 60) * 0.08 + base * 0.45 + j.pop * 0.22 + j.fama * 0.18 + camp * 0.25 + (j.fundosCampanha || 0) / 60 - (j.investigado ? 6 : 0) + (PG.carreira.ehChefeGoverno(j, c) ? (c.aprov - 40) * 0.35 : 0);
+    return ((j.cred != null ? j.cred : 60) - 60) * 0.08 + base * 0.45 + j.pop * 0.22 + j.fama * 0.18 + camp * 0.25 + (j.fundosCampanha || 0) / 60 - (j.investigado ? 6 : 0) + (PG.carreira.ehChefeGoverno(j, c) ? (c.aprov - 40) * 0.35 : 0) - (PG.nucleo ? PG.nucleo.penalRej(j, true) * 0.6 : 0);
   }
 
   function apurar(cands) {

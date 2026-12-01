@@ -217,6 +217,8 @@ PG.bast = (function () {
       if (k === 'ameaca') { n.rancor += 25; n.rel -= 10; }
     });
     n.rel += 6; n.credor = Math.max(0, n.credor - 1);
+    var custosos = ofertas.filter(function (k) { return ['cargo', 'emenda', 'palanque', 'apoio_projeto', 'texto'].indexOf(k) >= 0; });
+    if (custosos.length && PG.nucleo) PG.nucleo.divida(G, n.id, custosos.map(function (k) { return OFERTAS[k].nome.toLowerCase(); }).join(' e ') + (bill ? ' por "' + PG.leg.nomeProjeto(bill) + '"' : ''), p.modoAcordo === 'publica' ? 'publica' : 'bastidor');
     lembrar(G, n, 'Fechou acordo' + (bill ? ' em "' + PG.leg.nomeProjeto(bill) + '"' : ''), 6);
     K().limites(p);
   }
@@ -237,6 +239,7 @@ PG.bast = (function () {
     var p = G.jogador;
     PG.mundo.noticia(G, p.pais, txt, 'jogador', { peso: 1, valencia: -1.2 });
     p.risco += 0.1; p.rep -= 8;
+    if (PG.nucleo) PG.nucleo.pauta(G, { txt: txt, veiculo: 'referencia', grav: 3, prova: true, origem: 'denúncia' });
     if (!p.investigacao) abrirInvestigacao(G, p, 'imprensa', 0.5);
   }
 
