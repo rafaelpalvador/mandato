@@ -1,0 +1,107 @@
+name: Build e release
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  testes:
+    name: Simulação de 20 anos nos 10 países
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          for p in br pt us fr de es it uk ar mx; do
+            out=$(node scripts/simular.cjs $p 240 7 2>&1 | grep -o "erros [0-9]*" | tail -1); echo "$p: $out"
+            [ "$out" = "erros 0" ] || exit 1
+          done
+
+  android:
+    name: Android (APK)
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21', cache: gradle }
+      - run: npm ci
+      - run: npm run android
+      - name: Chave privada (opcional, via secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Compilar APK
+        working-directory: android
+        env:
+          # os APKs antigos (repositório app-datalearning) tinham versionCode < 1000: começar acima garante a atualização por cima
+          VERSION_CODE: ${{ github.run_number }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export VERSION_CODE=$((1000 + VERSION_CODE))
+          export VERSION_NAME=$(node -p "require('../versao.json').versao")
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          mkdir -p ../release
+          cp app/build/outputs/apk/release/app-release.apk "../release/Mandato-$VERSION_NAME-android.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: Mandato-Android, path: release/*.apk }
+
+  linux:
+    name: Linux (AppImage + .deb + pacman)
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools   # bsdtar, para o pacote do Arch
+      - run: node scripts/web.cjs
+      - run: npx electron-builder --linux AppImage deb pacman --x64 --publish never -c.extraMetadata.version=$(node -p "require('./versao.json').versao")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mandato-Linux
+          path: |
+            release/*.AppImage
+            release/*.deb
+            release/*.pacman
+
+  release:
+    name: Publicar release
+    needs: [android, linux]
+    # cria/atualiza a Release "v<versão de versao.json>" — é ela que o Obtainium acompanha.
+    # commits com [skip release] na mensagem não mexem na Release.
+    if: (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && !contains(github.event.head_commit.message, '[skip release]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: echo "version=$(node -p "require('./versao.json').versao")" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with: { pattern: Mandato-*, merge-multiple: true, path: dist }
+      - name: Publicar com novas tentativas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          V="v${{ steps.v.outputs.version }}"
+          retry() { for i in 1 2 3 4 5 6; do "$@" && return 0; echo "tentativa $i falhou: $*"; sleep $((i * 20)); done; return 1; }
+          if ! gh release view "$V" >/dev/null 2>&1; then
+            retry gh release create "$V" --target "$GITHUB_SHA" --title "Mandato ${V#v}" --notes "APK para Android (instale pelo Obtainium) e pacotes Linux (AppImage, .deb, pacman). Novidades no README." --draft
+          fi
+          for f in dist/*; do retry gh release upload "$V" "$f" --clobber; done
+          retry gh release edit "$V" --draft=false --latest

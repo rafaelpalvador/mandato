@@ -1,0 +1,49 @@
+{
+  "name": "mandato",
+  "version": "1.0.0",
+  "description": "Mandato: simulador de carreira política",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://github.com/rafaelpalvador/mandato",
+  "repository": { "type": "git", "url": "git+https://github.com/rafaelpalvador/mandato.git" },
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "npx --yes http-server -c-1 -p 8080 .",
+    "pacote": "node scripts/empacotar.cjs mandato.html",
+    "web": "node scripts/web.cjs",
+    "simular": "node scripts/simular.cjs br 240 7",
+    "android": "node scripts/web.cjs && npx cap sync android",
+    "desktop": "node scripts/web.cjs && electron .",
+    "dist:linux": "node scripts/web.cjs && electron-builder --linux AppImage deb pacman --x64 --publish never"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.10",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.10",
+    "@capacitor/status-bar": "^7.0.6"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.10",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.mandato.desktop",
+    "productName": "Mandato",
+    "copyright": "Mandato",
+    "directories": { "output": "release", "buildResources": "desktop" },
+    "files": ["desktop/**", "dist/**", "!node_modules/**/*"],
+    "asar": true,
+    "linux": {
+      "target": ["AppImage", "deb", "pacman"],
+      "icon": "desktop/icon.png",
+      "category": "Game",
+      "synopsis": "Simulador de carreira política",
+      "maintainer": "Mandato <mandato@users.noreply.github.com>",
+      "artifactName": "Mandato-${version}-linux-${arch}.${ext}",
+      "executableName": "mandato",
+      "desktop": { "Name": "Mandato", "Comment": "Simulador de carreira política", "Categories": "Game;StrategyGame;" }
+    },
+    "deb": { "depends": ["libnss3", "libgtk-3-0", "libxss1", "libasound2"] }
+  }
+}

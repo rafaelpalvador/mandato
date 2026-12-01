@@ -1,0 +1,8 @@
+{
+  "appId": "app.mandato.politica",
+  "appName": "Mandato",
+  "webDir": "dist",
+  "backgroundColor": "#1c2f8f",
+  "android": { "adjustMarginsForEdgeToEdge": "auto", "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "plugins": { "StatusBar": { "overlaysWebView": false } }
+}

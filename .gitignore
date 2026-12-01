@@ -1,0 +1,6 @@
+node_modules/
+dist/
+release/
+mandato.html
+*.apk
+.DS_Store
