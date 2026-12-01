@@ -10,6 +10,17 @@ Jogo de navegador, sem instalação e sem dependências. Você começa como vere
 
 **IA no APK e no navegador:** toque em "IA" na ficha lateral, escolha o provedor, cole a sua chave e toque em Testar. A chave fica só no aparelho. Funcionam Claude (Anthropic), Gemini (tem cota gratuita), ChatGPT, OpenRouter e Groq (cota gratuita). O "Claude desta página" só existe dentro do claude.ai. Ollama e servidores sem HTTPS não funcionam no APK (o Android bloqueia conexões sem criptografia).
 
+## Novidades da v1.2 — eleição como guerra tática
+
+- **Coligação com conta para a posse:** partidos oferecem tempo de TV, palanques e fundo em troca de um ministério se você vencer. Acordo anunciado ou de bastidor (que pode vazar na campanha). Ao tomar posse, o credor cobra; se você não cumprir, o partido rompe e sua credibilidade cai.
+- **Mapa jogável:** cada região aparece como reduto, pêndulo ou base do adversário. Consolidar protege o reduto da invasão do adversário; disputar rende mais nos pêndulos; invadir obriga o rival a gastar defendendo a própria casa. O adversário também invade os seus redutos.
+- **Debate com munição:** atacar quem lidera, bater em quem disputa o seu eleitorado ou ficar acima da briga. A munição vem do jogo (dossiês, contradições dos rivais, votos impopulares do partido adversário). Atacar sobe a sua rejeição; com telhado de vidro, o golpe pode voltar ao vivo.
+- **Fato novo:** no último mês, os adversários soltam o que guardaram contra você (acordos de bastidor, promessas quebradas).
+- **Voto útil negociado:** o terceiro colocado pode desistir e apoiar você, em troca de um ministério cobrado na posse.
+- **Lista proporcional:** o rival é o colega do próprio partido, disputando o mesmo reduto e o fundo eleitoral.
+
+Calibragem (50 carreiras de 20 anos): ao acaso, 4% chegam a chefe de governo; com estratégia simples, 26%.
+
 ## Novidades da v1.1 — o jogo reage a você
 
 Cinco peças passam a mover o jogo inteiro:

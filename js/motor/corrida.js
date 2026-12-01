@@ -330,6 +330,7 @@ PG.corrida = (function () {
     var txt = 'Debate na ' + emissora + ': ' + quem(notas[0].x) + ' se sai melhor' + (notas.length > 1 ? ' e ' + quem(notas[notas.length - 1].x) + ' tropeça' : '') + (lider && !lider.jogador ? '; ' + quem(lider) + ', na frente nas pesquisas, vira alvo dos adversários' : '') + '.';
     diario(G, r, txt);
     PG.mundo.noticia(G, c.id, txt, 'eleicao');
+    if (euAqui && PG.camp && PG.camp.debate(G, c, r, emissora)) return;
     if (euAqui) {
       var rival = lider && !lider.jogador ? lider : notas[0].x;
       agendarAcontecimento(G, 'debate_tv', { emissora: emissora, rival: rival.nome, rivalId: rival.npc || null, cargo_alvo: r.titulo });
@@ -705,7 +706,7 @@ PG.corrida = (function () {
 
   return { TV: TV, mes: mes, ativa: ativa, candidatosFinais: candidatosFinais, abreSegundo: abreSegundo, forcas2: forcas2, fimSegundo: fimSegundo, fimPres: fimPres, fimLegislativa: fimLegislativa,
     resolverJogador: resolverJogador, segundoJogador: segundoJogador, momPartidos: momPartidos, apoioJogador: apoioJogador, defineVice: defineVice, verdade: verdade,
-    projLista: projLista, mapaHoje: mapaHoje, lista: lista, nomeEl: nomeEl, INST: INST };
+    projLista: projLista, mapaHoje: mapaHoje, lista: lista, diario: diario, nomeEl: nomeEl, INST: INST };
 })();
 
 /* Acontecimentos de campanha (só entram pela corrida, nunca no sorteio). */

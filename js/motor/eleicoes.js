@@ -264,7 +264,7 @@ PG.eleicoes = (function () {
 
   function forcaJogador(G, j, c, p, base) {
     var camp = (j.campanha || 0);
-    return ((j.cred != null ? j.cred : 60) - 60) * 0.08 + base * 0.45 + j.pop * 0.22 + j.fama * 0.18 + camp * 0.25 + (j.fundosCampanha || 0) / 60 - (j.investigado ? 6 : 0) + (PG.carreira.ehChefeGoverno(j, c) ? (c.aprov - 40) * 0.35 : 0) - (PG.nucleo ? PG.nucleo.penalRej(j, true) * 0.6 : 0);
+    return ((j.cred != null ? j.cred : 60) - 60) * 0.08 + base * 0.45 + j.pop * 0.22 + j.fama * 0.18 + camp * 0.25 + (j.fundosCampanha || 0) / 60 - (j.investigado ? 6 : 0) + (PG.carreira.ehChefeGoverno(j, c) ? (c.aprov - 40) * 0.35 : 0) - (PG.nucleo ? PG.nucleo.penalRej(j, true) * 0.6 : 0) + (j.candidatura ? (j.candidatura.bonus || 0) * 0.5 : 0);
   }
 
   function apurar(cands) {

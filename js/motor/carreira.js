@@ -305,6 +305,7 @@ PG.carreira = (function () {
     }
     s += ((p.cred != null ? p.cred : 60) - 60) * 0.1 + (PG.meta ? PG.meta.dif(G).voto : 0);
     if (PG.nucleo) s -= PG.nucleo.penalRej(p, d.tipo.indexOf('exec') === 0);
+    if (p.candidatura && p.candidatura.cargo === d.id) s += p.candidatura.bonus || 0;
     return { s: s, dif: dif };
   }
   function chanceLegislativa(G, p, c, d) {
@@ -350,6 +351,7 @@ PG.carreira = (function () {
   }
 
   function resultadoEleicao(G, p, d, ganhou, pct, detalhe) {
+    if (PG.camp) PG.camp.resultado(G, ganhou);
     var c = G.paises[p.pais];
     p.candidatura = null;
     var gasto = p.fundosCampanha || 0; p.fundosCampanha = 0; p.campanha = 0; p.campRegiao = {};

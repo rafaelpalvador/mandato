@@ -761,3 +761,6 @@ details.impacto summary::before { display: none; }
 .jn .conf { font-family: var(--f-mono); font-size: .8rem; }
 .linha-v { color: var(--bad); }
 .opcao[disabled] { opacity: .5; cursor: not-allowed; }
+
+.camp-n { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.camp-n .chip-s.bad b { color: var(--bad); }

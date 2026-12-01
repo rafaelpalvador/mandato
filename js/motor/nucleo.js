@@ -9,6 +9,7 @@ PG.nucleo = (function () {
   function decisao(G, d) { d.id = U.uid('dc'); d.t = G.t; G.decisoes = G.decisoes || []; G.decisoes.unshift(d); return d; }
   function pendente(G, tipo, ref) { return (G.decisoes || []).some(function (d) { return d.tipo === tipo && !d.feita && (ref == null || d.ref === ref); }); }
   function noticia(G, txt, val, tipo) { PG.mundo.noticia(G, G.jogador.pais, txt, tipo || 'jogador', { valencia: val }); }
+  function sigla2(c, id) { var pa = U.byId(c.partidos, id); return pa ? pa.sigla : '?'; }
   function npc(G, id) { var c = pais(G); return U.byId(c.politicos || [], id); }
 
   // ===================== rejeição =====================
@@ -173,6 +174,12 @@ PG.nucleo = (function () {
     { id: 'verba', txt: 'libere verba para a base dele(a)', custo: function (G, p) { p.capital = Math.max(0, (p.capital || 0) - 12); p.fundos = Math.max(0, p.fundos - 40); } },
     { id: 'silencio', txt: 'retire uma crítica pública que você fez', custo: function (G, p) { p.cred = Math.max(0, (p.cred || 60) - 3); K().aplicaEf(G, p, { prest: -2 }, true); } }
   ];
+  // promessa de coligação ou de voto útil: o cargo prometido na campanha
+  var PEDIDO_POSSE = { id: 'posse', txt: 'cumpra o combinado na campanha e entregue o ministério prometido', custo: function (G, p, d) {
+    var c = pais(G); p.cred = Math.min(100, (p.cred || 60) + 1);
+    if (K().ehChefeGoverno(p, c)) { if (d && d.partido && c.gov.coal.indexOf(d.partido) < 0) c.gov.coal.push(d.partido); c.aprovExtra = (c.aprovExtra || 0) - 0.5; (c.gov.ministros || []).slice(0, 1).forEach(function (m) { m.partido = d && d.partido || m.partido; }); }
+    else p.capital = Math.max(0, (p.capital || 0) - 8);
+  } };
   function divida(G, credorId, motivo, tipo) {
     inicia(G);
     var p = G.jogador, n = npc(G, credorId);
@@ -201,9 +208,9 @@ PG.nucleo = (function () {
     });
     if (pendente(G, 'cobranca')) return;
     var v = vulneravel(G), velha = p.dividas.filter(function (d) { return !d.quitada && G.t >= d.cobra; });
-    var d = velha.filter(function () { return v; })[0] || velha.filter(function (x) { return G.t - x.t > 20; })[0];
+    var d = velha.filter(function (x) { return x.posse; })[0] || velha.filter(function () { return v; })[0] || velha.filter(function (x) { return G.t - x.t > 20; })[0];
     if (!d) return;
-    var pd = U.pick(PEDIDOS);
+    var pd = d.posse ? PEDIDO_POSSE : U.pick(PEDIDOS);
     decisao(G, { tipo: 'cobranca', ref: d.id, pedido: pd.id, titulo: d.nome + ' cobra a dívida', texto: (v ? 'Logo agora, ' + v + ', ' : '') + d.nome + ' lembra do acordo (' + d.motivo + ') e quer que você ' + pd.txt + '.', opcoes: [
       { k: 'pagar', txt: 'Pagar', d: 'Quita a dívida. O preço sai do seu bolso político.' },
       { k: 'adiar', txt: 'Pedir mais prazo', d: d.adiada ? 'Você já adiou uma vez: ele(a) não aceita de novo.' : 'Ganha dois meses; a relação esfria.', ok: !d.adiada },
@@ -212,9 +219,11 @@ PG.nucleo = (function () {
   function decidirCobranca(G, dc, k) {
     var p = G.jogador, d = U.byId(p.dividas, dc.ref), n = d && npc(G, d.credor), pd = U.byId(PEDIDOS, dc.pedido);
     if (!d) return 'A dívida já não existe.';
-    if (k === 'pagar') { pd.custo(G, p); d.quitada = G.t; if (n) n.rel = Math.min(100, n.rel + 10); p.dividas = p.dividas.filter(function (x) { return x !== d; }); return 'Dívida paga. ' + d.nome + ' fica satisfeito(a), por ora.'; }
+    if (d.posse) pd = PEDIDO_POSSE;
+    if (k === 'pagar') { pd.custo(G, p, d); d.quitada = G.t; if (n) n.rel = Math.min(100, n.rel + 10); p.dividas = p.dividas.filter(function (x) { return x !== d; }); return 'Dívida paga. ' + d.nome + ' fica satisfeito(a), por ora.'; }
     if (k === 'adiar' && !d.adiada) { d.adiada = true; d.cobra = G.t + 2; if (n) n.rel -= 10; return d.nome + ' aceita esperar, de cara feia.'; }
     p.dividas = p.dividas.filter(function (x) { return x !== d; });
+    if (d.posse) { p.cred = Math.max(0, (p.cred || 60) - 8); var cc = pais(G); if (d.partido) { cc.gov.coal = cc.gov.coal.filter(function (id) { return id !== d.partido || id === p.partido; }); PG.mundo.noticia(G, cc.id, 'Traído(s), aliados de campanha do ' + sigla2(cc, d.partido) + ' rompem com ' + p.nome + ': "Prometeu um ministério e não cumpriu."', 'jogador', { valencia: -1 }); } }
     if (n) { n.rel = -60; n.rancor = Math.min(100, (n.rancor || 0) + 60); virarRival(G, n.id, 'dívida recusada'); }
     if (d.tipo === 'bastidor') pauta(G, { txt: d.nome + ' revela o acordo que fez com ' + p.nome + ' (' + d.motivo + ')', veiculo: 'tv', grav: 3, prova: true, origem: 'dívida' });
     return d.nome + ' sai batendo a porta. Agora trabalha contra você' + (d.tipo === 'bastidor' ? ', e começou contando o acordo.' : '.');
@@ -280,7 +289,8 @@ PG.nucleo = (function () {
       var tipos = ['nota', 'doador', 'aliado', 'base'], tipo = U.pick(tipos);
       var a = { rival: id, tipo: tipo, t: G.t + 1 };
       p.ameacas.push(a);
-      if (avisado(G) && !pendente(G, 'ameaca', id)) {
+      if (avisado(G) && !pendente(G, 'ameaca') && (tipo === 'nota' || tipo === 'aliado') && (p.avisoEm == null || G.t - p.avisoEm >= 3)) {
+        p.avisoEm = G.t;
         var DESC = { nota: 'plantar uma nota contra você na imprensa', doador: 'tirar um doador seu', aliado: 'puxar um aliado seu', base: 'disputar a sua base' };
         decisao(G, { tipo: 'ameaca', ref: id, titulo: 'Aviso: ' + n.nome + ' prepara uma jogada', texto: 'Uma fonte avisa que ' + n.nome + ' (' + PG.bast.sigla(c, n.partido) + ') vai ' + DESC[tipo] + ' no mês que vem.', opcoes: [
           { k: 'antecipar', txt: 'Antecipar e expor a manobra', d: 'Custa 6 de capital político. Se der certo, a jogada morre e o rival fica exposto.' },
